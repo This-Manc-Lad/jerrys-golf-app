@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Download,
   Edit3,
+  Flag,
   History,
   MapPin,
   Medal,
@@ -12,8 +13,10 @@ import {
   RotateCcw,
   Save,
   Settings,
+  Sparkles,
   Smartphone,
   Trash2,
+  TrendingUp,
   Trophy,
   Users,
   type LucideIcon,
@@ -162,6 +165,7 @@ const getRoundWinner = (round: Round) => {
 
 const App = () => {
   const [activeTab, setActiveTab] = useState<Tab>('scorecard')
+  const [showSplash, setShowSplash] = useState(true)
   const [players, setPlayers] = useStoredState<Player[]>(
     `${storagePrefix}.players`,
     initialPlayers,
@@ -195,6 +199,11 @@ const App = () => {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [installMessage, setInstallMessage] = useState('')
   const [saveMessage, setSaveMessage] = useState('')
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSplash(false), 1450)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     setScores((current) => normaliseScores(players, current))
@@ -231,6 +240,7 @@ const App = () => {
   const courseReady = courseName.trim().length > 0
   const anyScores = rankedPlayers.some((entry) => entry.played > 0)
   const leader = rankedPlayers.find((entry) => entry.played > 0)
+  const totalHolesPlayed = rankedPlayers.reduce((total, entry) => total + entry.played, 0)
 
   const updateScore = (playerId: string, holeIndex: number, value: string) => {
     const nextScore = value === '' ? 0 : Math.min(20, Math.max(0, Number(value)))
@@ -492,6 +502,13 @@ const App = () => {
 
   return (
     <div className="app-shell">
+      <div className={`splash-screen ${showSplash ? '' : 'splash-screen--hidden'}`}>
+        <div className="splash-badge">
+          <img src={logoPath} alt="" />
+          <span>Loading the first tee</span>
+        </div>
+      </div>
+
       <header className="app-header">
         <div className="brand-lockup">
           <img src={logoPath} alt="Jerry's Golf App" />
@@ -529,6 +546,10 @@ const App = () => {
             courseReady={courseReady}
             editingRoundId={editingRoundId}
             leaderName={leader?.player.name}
+            roundDate={roundDate}
+            roundsCount={rounds.length}
+            courseName={courseName}
+            totalHolesPlayed={totalHolesPlayed}
             players={players}
             rankedPlayers={rankedPlayers}
             saveMessage={saveMessage}
@@ -601,6 +622,7 @@ const App = () => {
 
 type ScorecardTabProps = {
   anyScores: boolean
+  courseName: string
   courseReady: boolean
   editingRoundId: string | null
   leaderName?: string
@@ -611,27 +633,75 @@ type ScorecardTabProps = {
     played: number
     finalHole: number
   }>
+  roundDate: string
+  roundsCount: number
   saveMessage: string
   saveRound: () => void
   scores: Scores
   startFreshRound: () => void
+  totalHolesPlayed: number
   updateScore: (playerId: string, holeIndex: number, value: string) => void
 }
 
 const ScorecardTab = ({
   anyScores,
+  courseName,
   courseReady,
   editingRoundId,
   leaderName,
   players,
   rankedPlayers,
+  roundDate,
+  roundsCount,
   saveMessage,
   saveRound,
   scores,
   startFreshRound,
+  totalHolesPlayed,
   updateScore,
 }: ScorecardTabProps) => (
   <section className="screen scorecard-screen">
+    <div className="dashboard-hero">
+      <div className="dashboard-copy">
+        <span className="eyebrow">
+          <Flag size={17} aria-hidden="true" />
+          Main dashboard
+        </span>
+        <h1>{courseName.trim() || "Today's round"}</h1>
+        <p>
+          {leaderName
+            ? `${leaderName} is out in front. Keep the card moving.`
+            : 'Set the course, enter scores, and let the prizes sort themselves out.'}
+        </p>
+      </div>
+      <div className="dashboard-feature">
+        <Sparkles size={18} aria-hidden="true" />
+        <span>{formatDate(roundDate)}</span>
+      </div>
+      <div className="dashboard-metrics" aria-label="Round summary">
+        <div className="metric-tile">
+          <Users size={20} aria-hidden="true" />
+          <strong>{players.length}</strong>
+          <span>Players</span>
+        </div>
+        <div className="metric-tile">
+          <ClipboardList size={20} aria-hidden="true" />
+          <strong>{totalHolesPlayed}</strong>
+          <span>Scores in</span>
+        </div>
+        <div className="metric-tile">
+          <History size={20} aria-hidden="true" />
+          <strong>{roundsCount}</strong>
+          <span>Saved rounds</span>
+        </div>
+        <div className="metric-tile">
+          <TrendingUp size={20} aria-hidden="true" />
+          <strong>{leaderName ? rankedPlayers[0].total : '-'}</strong>
+          <span>Leader total</span>
+        </div>
+      </div>
+    </div>
+
     <div className="score-actions">
       <div className="leader-pill">
         <Trophy size={20} aria-hidden="true" />

@@ -1,4 +1,4 @@
-const cacheName = 'jerrys-golf-app-v1'
+const cacheName = 'jerrys-golf-app-v2'
 const basePath = new URL('./', self.location.href).pathname
 
 const assetPaths = [
